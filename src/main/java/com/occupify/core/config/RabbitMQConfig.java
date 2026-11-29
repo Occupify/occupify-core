@@ -99,6 +99,12 @@ public class RabbitMQConfig {
   @Value("${app.rabbitmq.project-get-routing-key:core.project.get}")
   private String projectGetRoutingKey;
 
+  @Value("${app.rabbitmq.bid-list-queue:occupify.core.rpc.bid.list}")
+  private String bidListQueueName;
+
+  @Value("${app.rabbitmq.bid-list-routing-key:core.bid.list}")
+  private String bidListRoutingKey;
+
   @Value("${app.rabbitmq.agent-project-create-queue:occupify.core.agent.project.create}")
   private String agentProjectCreateQueueName;
 
@@ -139,6 +145,16 @@ public class RabbitMQConfig {
   @Bean
   public Binding projectGetBinding(Queue projectGetQueue, DirectExchange agentRpcExchange) {
     return BindingBuilder.bind(projectGetQueue).to(agentRpcExchange).with(projectGetRoutingKey);
+  }
+
+  @Bean
+  public Queue bidListQueue() {
+    return QueueBuilder.durable(bidListQueueName).build();
+  }
+
+  @Bean
+  public Binding bidListBinding(Queue bidListQueue, DirectExchange agentRpcExchange) {
+    return BindingBuilder.bind(bidListQueue).to(agentRpcExchange).with(bidListRoutingKey);
   }
 
   @Bean
