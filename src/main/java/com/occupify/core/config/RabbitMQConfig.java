@@ -11,10 +11,12 @@ import com.occupify.core.event.ContractCompletedEvent;
 import com.occupify.core.event.ContractCreatedEvent;
 import com.occupify.core.event.ContractEscrowLockedEvent;
 import com.occupify.core.event.ContractRejectedEvent;
+import com.occupify.core.event.ProjectCloseRequestedEvent;
 import com.occupify.core.event.ReportCreatedEvent;
 import com.occupify.core.event.ReportUpdatedEvent;
 import com.occupify.core.event.ReviewCreatedEvent;
 import com.occupify.core.event.UserActivatedEvent;
+import com.occupify.core.event.UserStatusChangedEvent;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.amqp.core.Binding;
@@ -53,6 +55,18 @@ public class RabbitMQConfig {
 
   @Value("${app.rabbitmq.user-activated-routing-key:user.activated}")
   private String userActivatedRoutingKey;
+
+  @Value("${app.rabbitmq.user-status-queue:occupify.core.user-status.queue}")
+  private String userStatusQueueName;
+
+  @Value("${app.rabbitmq.user-status-changed-routing-key:user.status.changed}")
+  private String userStatusChangedRoutingKey;
+
+  @Value("${app.rabbitmq.project-core-queue:occupify.core.project.queue}")
+  private String projectCoreQueueName;
+
+  @Value("${app.rabbitmq.project-close-requested-routing-key:project.close.requested}")
+  private String projectCloseRequestedRoutingKey;
 
   @Value("${app.rabbitmq.dlx-exchange:occupify.core.dlx}")
   private String dlxExchangeName;
@@ -219,6 +233,37 @@ public class RabbitMQConfig {
   }
 
   @Bean
+  public Queue coreUserStatusQueue() {
+    Map<String, Object> args = new HashMap<>();
+    args.put("x-dead-letter-exchange", dlxExchangeName);
+    args.put("x-dead-letter-routing-key", dlqRoutingKey);
+    return QueueBuilder.durable(userStatusQueueName).withArguments(args).build();
+  }
+
+  @Bean
+  public Binding coreUserStatusBinding(Queue coreUserStatusQueue, TopicExchange userExchange) {
+    return BindingBuilder.bind(coreUserStatusQueue)
+        .to(userExchange)
+        .with(userStatusChangedRoutingKey);
+  }
+
+  @Bean
+  public Queue coreProjectQueue() {
+    Map<String, Object> args = new HashMap<>();
+    args.put("x-dead-letter-exchange", dlxExchangeName);
+    args.put("x-dead-letter-routing-key", dlqRoutingKey);
+    return QueueBuilder.durable(projectCoreQueueName).withArguments(args).build();
+  }
+
+  @Bean
+  public Binding coreProjectCloseRequestedBinding(
+      Queue coreProjectQueue, TopicExchange projectExchange) {
+    return BindingBuilder.bind(coreProjectQueue)
+        .to(projectExchange)
+        .with(projectCloseRequestedRoutingKey);
+  }
+
+  @Bean
   public TopicExchange contractExchange() {
     return new TopicExchange(contractExchangeName, true, false);
   }
@@ -314,6 +359,17 @@ public class RabbitMQConfig {
     idClassMapping.put("com.occupify.core.event.ReportUpdatedEvent", ReportUpdatedEvent.class);
     idClassMapping.put("ReportUpdatedEvent", ReportUpdatedEvent.class);
     idClassMapping.put("com.occupify.admin.event.ReportUpdatedEvent", ReportUpdatedEvent.class);
+    idClassMapping.put(
+        "com.occupify.administration.event.UserStatusChangedEvent", UserStatusChangedEvent.class);
+    idClassMapping.put(
+        "com.occupify.core.event.UserStatusChangedEvent", UserStatusChangedEvent.class);
+    idClassMapping.put("UserStatusChangedEvent", UserStatusChangedEvent.class);
+    idClassMapping.put(
+        "com.occupify.administration.event.ProjectCloseRequestedEvent",
+        ProjectCloseRequestedEvent.class);
+    idClassMapping.put(
+        "com.occupify.core.event.ProjectCloseRequestedEvent", ProjectCloseRequestedEvent.class);
+    idClassMapping.put("ProjectCloseRequestedEvent", ProjectCloseRequestedEvent.class);
     typeMapper.setIdClassMapping(idClassMapping);
 
     converter.setJavaTypeMapper(typeMapper);

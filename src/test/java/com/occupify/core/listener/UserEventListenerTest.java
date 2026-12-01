@@ -10,6 +10,7 @@ import com.occupify.core.entity.user.User;
 import com.occupify.core.enums.UserRole;
 import com.occupify.core.enums.UserStatus;
 import com.occupify.core.event.UserActivatedEvent;
+import com.occupify.core.event.UserStatusChangedEvent;
 import com.occupify.core.repository.user.UserRepository;
 import java.time.Instant;
 import java.util.Optional;
@@ -108,6 +109,60 @@ class UserEventListenerTest {
         new UserActivatedEvent(null, "test@occupify.com", "Test", "USER", "ACTIVE", null));
     listener.handleUserActivated(
         new UserActivatedEvent(UUID.randomUUID(), "   ", "Test", "USER", "ACTIVE", null));
+
+    verify(userRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("Should sync BANNED status on UserStatusChangedEvent")
+  void handleUserStatusChanged_shouldLockUser() {
+    UUID userId = UUID.randomUUID();
+    User existing = new User();
+    existing.setId(userId);
+    existing.setEmail("user@occupify.com");
+    existing.setStatus(UserStatus.ACTIVE);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(existing));
+
+    listener.handleUserStatusChanged(
+        new UserStatusChangedEvent(userId, "BANNED", "Spam", UUID.randomUUID(), Instant.now()));
+
+    assertThat(existing.getStatus()).isEqualTo(UserStatus.BANNED);
+    verify(userRepository).save(existing);
+  }
+
+  @Test
+  @DisplayName("Should sync DELETED status and set deletedAt on UserStatusChangedEvent")
+  void handleUserStatusChanged_shouldDeleteUser() {
+    UUID userId = UUID.randomUUID();
+    User existing = new User();
+    existing.setId(userId);
+    existing.setEmail("user@occupify.com");
+    existing.setStatus(UserStatus.ACTIVE);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(existing));
+
+    listener.handleUserStatusChanged(
+        new UserStatusChangedEvent(
+            userId, "DELETED", null, UUID.randomUUID(), Instant.parse("2026-11-25T10:00:00Z")));
+
+    assertThat(existing.getStatus()).isEqualTo(UserStatus.DELETED);
+    assertThat(existing.getDeletedAt()).isNotNull();
+    verify(userRepository).save(existing);
+  }
+
+  @Test
+  @DisplayName("Should be idempotent when user already at target status")
+  void handleUserStatusChanged_shouldBeIdempotent() {
+    UUID userId = UUID.randomUUID();
+    User existing = new User();
+    existing.setId(userId);
+    existing.setStatus(UserStatus.BANNED);
+
+    when(userRepository.findById(userId)).thenReturn(Optional.of(existing));
+
+    listener.handleUserStatusChanged(
+        new UserStatusChangedEvent(userId, "BANNED", "dup", UUID.randomUUID(), Instant.now()));
 
     verify(userRepository, never()).save(any());
   }

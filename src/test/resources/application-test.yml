@@ -21,8 +21,12 @@ app:
     user-exchange: occupify.user.exchange
     user-queue: occupify.core.user.queue
     user-activated-routing-key: user.activated
+    user-status-queue: occupify.core.user-status.queue
+    user-status-changed-routing-key: user.status.changed
     project-created-routing-key: project.created
     project-closed-routing-key: project.closed
+    project-core-queue: occupify.core.project.queue
+    project-close-requested-routing-key: project.close.requested
     contract-exchange: occupify.contract.exchange
     contract-accepted-routing-key: contract.accepted
     contract-rejected-routing-key: contract.rejected

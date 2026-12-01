@@ -51,10 +51,14 @@ app:
     core-exchange: ${RABBITMQ_CORE_EXCHANGE:occupify.core.exchange}
     project-created-routing-key: ${RABBITMQ_PROJECT_CREATED_ROUTING_KEY:project.created}
     project-closed-routing-key: ${RABBITMQ_PROJECT_CLOSED_ROUTING_KEY:project.closed}
+    project-core-queue: ${RABBITMQ_PROJECT_CORE_QUEUE:occupify.core.project.queue}
+    project-close-requested-routing-key: ${RABBITMQ_PROJECT_CLOSE_REQUESTED_ROUTING_KEY:project.close.requested}
     bid-created-routing-key: ${RABBITMQ_BID_CREATED_ROUTING_KEY:bid.created}
     bid-cancelled-routing-key: ${RABBITMQ_BID_CANCELLED_ROUTING_KEY:bid.cancelled}
     user-queue: ${RABBITMQ_USER_QUEUE:occupify.core.user.queue}
     user-activated-routing-key: ${RABBITMQ_USER_ACTIVATED_ROUTING_KEY:user.activated}
+    user-status-queue: ${RABBITMQ_USER_STATUS_QUEUE:occupify.core.user-status.queue}
+    user-status-changed-routing-key: ${RABBITMQ_USER_STATUS_CHANGED_ROUTING_KEY:user.status.changed}
     dlx-exchange: ${RABBITMQ_DLX_EXCHANGE:occupify.core.dlx}
     dlq-queue: ${RABBITMQ_USER_DLQ:occupify.core.user.dlq}
     dlq-routing-key: ${RABBITMQ_USER_DLQ_ROUTING_KEY:user.dlq}
